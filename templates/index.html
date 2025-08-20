@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div id="alert" class="alert d-none"></div>
+<div class="row">
+  <div class="col-md-6">
+    <div class="card shadow mb-3 p-3">
+      <form id="fbForm">
+        <div class="mb-2">
+          <label class="form-label">Name</label>
+          <input class="form-control" id="name" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Message</label>
+          <textarea class="form-control" id="message" rows="3" required></textarea>
+        </div>
+        <button class="btn btn-primary w-100" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow">
+      <div class="card-header">Feedbacks</div>
+      <ul class="list-group list-group-flush" id="list"></ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const alertBox = document.getElementById('alert');
+
+// simple toast alert
+function toast(msg, type='success') {
+  alertBox.textContent = msg;
+  alertBox.className = 'alert alert-' + type;
+  alertBox.classList.remove('d-none');
+  setTimeout(() => alertBox.classList.add('d-none'), 2000);
+}
+
+// load all feedbacks
+async function load() {
+  try {
+    const res = await fetch('/api/feedbacks');
+    const data = await res.json();
+    document.getElementById('list').innerHTML = data.map(f => `
+      <li class="list-group-item">
+        <strong>${f.name}</strong><br>${f.message}
+      </li>`).join('');
+  } catch (err) {
+    console.error("Error loading feedbacks:", err);
+  }
+}
+
+// handle submit
+document.getElementById('fbForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('name').value.trim();
+  const message = document.getElementById('message').value.trim();
+
+  try {
+    const res = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, message })
+    });
+
+    if (res.ok) {
+      toast('Thank you for your feedback!');
+      document.getElementById('fbForm').reset();
+      load();
+    } else {
+      const data = await res.json();
+      toast(data.error || 'Please fill all fields', 'danger');
+    }
+  } catch (err) {
+    console.error("Submit error:", err);
+    toast('Error submitting feedback', 'danger');
+  }
+});
+
+load();
+</script>
+{% endblock %}
+
